@@ -25,7 +25,7 @@ Para peticiones de plan agéntico, reparto de responsabilidades o ejecución por
 
 ## Preparar el plan
 
-Antes de ejecutar, recuperar y revisar objetivo, plan literal/version, fases, tareas, orden, dependencias, gates, estados y evidencias. Si la estructura requerida no está persistida, no puede leerse de vuelta o el backend no la admite, la ejecución y asignación dependientes quedan `NOT_RUN`; continuar los preparativos independientes autorizados. Un plan padre nuevo permanece preparado y no guardado cuando solo exista el backend v1.
+Antes de ejecutar, recuperar y revisar objetivo, plan literal/version, fases, tareas, orden, dependencias, gates, estados y evidencias. Si la estructura requerida no está persistida, no puede leerse de vuelta o el backend no la admite, la ejecución y asignación dependientes quedan `NOT_RUN`; continuar los preparativos independientes autorizados. Para guardar un plan o relevo, aplicar la [compatibilidad de guardado](references/tarjetas-alife.md#compatibilidad-de-guardado): distinguir conservación documental admitida de materialización de entidades v2. Evaluar el guardado solicitado sin exigir la ejecución de las fases futuras del plan.
 
 Cada tarea debe ser una unidad de resultado asignable con ID estable, objetivo/plan/version/fase de origen, descripción, dependencias, responsable/rol propuesto, host y herramienta comprobados, alcance de lectura/escritura, criterio de aceptación, comprobaciones y evidencia requerida. Separar responsable ejecutor, coordinador y verificador realmente independiente. Mantener literalmente los nombres y el orden de fases definidos por el plan. No inventar siete fases ni estados completados por analogía: usar F0–F6 solo cuando esa sea la estructura declarada en la fuente.
 
