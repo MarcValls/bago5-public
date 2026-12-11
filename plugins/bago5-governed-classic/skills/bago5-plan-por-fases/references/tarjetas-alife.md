@@ -4,7 +4,18 @@
 
 **Separación obligatoria:** objetivo = resultado; plan = procedimiento textual completo, versionado e independiente; fase = etapa dentro del plan; trabajo = unidad verificable. Un objetivo puede contener varios planes. No crear una pantalla independiente de planes; mostrarlos bajo cada objetivo. **No afirmar que el MCP v1 soporta entidades plan, ejecución, evidencia, verificación o aceptación.**
 
-**Puerta de compatibilidad:** el backend observado admite `goal.plans[]` como **fases v1**, no como planes autónomos. Hasta verificar la existencia de API y persistencia v2 reales, usar el procedimiento v1 exclusivamente para conservar/editar fases existentes con `id` y `expected_version` recuperados, preservando el contenido literal. Los nuevos planes como entidad padre quedan como borrador preparado, NO GUARDADO; no convertirlos en una fase para conseguir una escritura. Si la fuente de un plan literal completo falta, declarar `NO_RECUPERADO` en vez de construirlo concatenando fases. No migrar ni modificar silenciosamente el objetivo.
+## Compatibilidad de guardado
+
+Comprobar la firma real de lectura y escritura. En v1, `goal.plans[]` contiene **fases**, no planes autónomos. La ausencia de API v2 bloquea la creación de entidades padre v2; no bloquea por sí sola conservar documentalmente un plan o relevo mediante campos v1 admitidos.
+
+Para una petición explícita de guardado, identificar el resultado exigido: conservar el documento íntegro o materializar una entidad estructurada independiente. Si el esquema disponible permite conservar íntegramente lo solicitado, ejecutar el guardado autorizado y su relectura. Comunicar la representación empleada y sus límites; no pedir otra confirmación por usar v1 cuando satisface el encargo. Si se exige la entidad v2, una relación nativa o una operación que v1 no admite, señalar la incompatibilidad concreta y no sustituirla silenciosamente por texto ni afirmar que el guardado documental cumple ese requisito.
+
+- Con un objetivo explícito, guardar un único registro `kind=goal`, nuevo o existente según el encargo. Conservar separados e íntegros el literal del objetivo, el plan y el relevo en `content` o en sus registros documentales ya existentes; mantener sus fuentes y versiones. Incorporar a `goal.plans[]` únicamente las fases y trabajos explícitos que admita v1. No convertir el plan completo en una fase ni inventar tareas, campos, `plan_id` o relaciones nativas v2.
+- Si solo se pide conservar un documento y no existe objetivo definido, usar un recuerdo documental `kind=context` cuando el contrato y la autorización lo permitan. No inventar un objetivo para guardarlo. Un recuerdo documental tiene ID y revisión propios, pero no es una entidad plan v2. Si ya existe, actualizarlo con su ID y versión; no crear un registro paralelo. No fusionar varios planes ni sobrescribir literales para encajarlos en v1.
+- Recuperar los registros existentes, comprobar destino, autorización, permisos y STOP; preservar IDs, contenido e historial. Aplicar el [flujo de Memoria Viva](../../bago5-memoria-viva/SKILL.md): escribir con el control de concurrencia admitido, releer la revisión devuelta y cotejar los literales y la estructura solicitados antes de entregar ID y versión. Ante respuesta incierta, reconciliar antes de reintentar; una búsqueda vacía no justifica crear otro registro.
+- Si falta la fuente literal, declarar `NO_RECUPERADO`; no reconstruirla concatenando fases. Si el contrato no permite conservar un dato requerido, mantener pendiente la operación afectada e identificar ese dato y la incompatibilidad. No migrar, cambiar de almacén ni reducir requisitos sin autorización.
+
+El preflight de este encargo cubre **guardar, releer y entregar el plan**. Las herramientas necesarias para ejecutar sus fases futuras no son un requisito para conservarlo. Guardar el plan tampoco ejecuta sus fases ni satisface su aceptación.
 
 
 ## Lectura y actualización en alifememories.com
@@ -36,14 +47,14 @@ Forma del parche para una tarea completada (sustituir los marcadores por valores
 
 ## Cuándo llega antes el plan que el objetivo
 
-Si todavía no se ha descrito el objetivo, conserva el plan como borrador en el contexto de trabajo. No inventes el objetivo ni lo guardes como fase suelta. Cuando el usuario describa el objetivo, vincula las fases explícitas a ese resultado y guarda el objetivo con sus fases en una sola operación. Mantén la distinción entre lo que pidió el usuario y los campos estructurados: no inventes entregables, criterios, tareas, dependencias ni evidencias. Si un dato obligatorio no está disponible, pregunta o deja el borrador sin guardar.
+Si todavía no se ha descrito el objetivo, no lo inventes ni guardes el plan como fase suelta. Aplica la [compatibilidad de guardado](#compatibilidad-de-guardado) para conservar el documento cuando eso sea lo solicitado; si se exige un objetivo estructurado, pide solo el dato esencial que falte y mantén ese efecto pendiente. Cuando el objetivo ya esté definido y su guardado autorizado, vincula las fases explícitas a ese resultado y guarda el objetivo con sus fases en una sola operación. No inventes entregables, criterios, tareas, dependencias ni evidencias.
 
 ## Envío a Memoria Viva
 
 1. Inspecciona el esquema de `save_memory` disponible en la sesión. Si acepta directamente los campos v1 anteriores, envíalos así.
 2. Si el conector expone el esquema anterior de `goal.plans` y solo admite `id`, `title`, `status`, `version` y `content`, usa su sobre de compatibilidad. Conserva esos cinco campos en el nivel exterior. En `content` coloca exactamente `PLAN_FASE_V1`, seguido por un salto de línea y un objeto JSON completo de fase v1. El `content` interior del objeto JSON contiene el texto literal íntegro del plan.
 3. Los valores exteriores de `id`, `title`, `status` y `version` deben coincidir exactamente con los mismos campos del JSON interior. El servidor comprueba esa coincidencia, valida el objeto v1 y almacena la fase normalizada; nunca almacenes el sobre como texto del plan.
-4. No envíes prosa libre como `content` exterior ni uses otro envoltorio, nombres de campos o estados. Si la herramienta rechaza el sobre o no permite conservar todos los campos, detente y deja el plan como borrador; no lo reduzcas silenciosamente al formato antiguo.
+4. La prohibición de prosa libre en el `content` exterior afecta al **sobre de una fase**, no al `content` documental del recuerdo. No uses otro envoltorio, nombres de campos o estados. Si la herramienta rechaza el sobre o no permite conservar todos los campos, deja pendiente esa escritura estructurada e informa del rechazo; aplica la [compatibilidad de guardado](#compatibilidad-de-guardado) sin reducir el resultado solicitado.
 
 Ejemplo de sobre (el bloque `<FASE_V1_JSON>` debe sustituirse por JSON real, no conservarse como marcador):
 
